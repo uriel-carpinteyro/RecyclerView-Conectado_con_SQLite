@@ -17,7 +17,7 @@ import com.google.android.material.textfield.TextInputEditText;
 public class ActualizarActivity extends AppCompatActivity {
 
     TextInputEditText etClave2, etNombre2, etDescripcion2, etPrecio2, etExistencias2, etCategoria2;
-    Button btnActualizar2;
+    Button btnActualizar2, btnEliminar2;
     BaseDatos baseDatos;
 
     @Override
@@ -35,6 +35,7 @@ public class ActualizarActivity extends AppCompatActivity {
         etExistencias2 = findViewById(R.id.etExistencias2);
         etCategoria2 = findViewById(R.id.etCategoria2);
         btnActualizar2 = findViewById(R.id.btnActualizar2);
+        btnEliminar2 = findViewById(R.id.btnEliminar2);
 
         // 1) Recibir los datos del producto seleccionado y mostrarlos en el formulario
         Intent intent = getIntent();
@@ -51,6 +52,9 @@ public class ActualizarActivity extends AppCompatActivity {
                 actualizarProducto();
             }
         });
+
+        // 3) Eliminar el producto al presionar ELIMINAR (solo necesita la clave)
+        btnEliminar2.setOnClickListener(v -> eliminarProducto());
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -75,14 +79,30 @@ public class ActualizarActivity extends AppCompatActivity {
         if (filas > 0) {
             Toast.makeText(this, "Producto actualizado correctamente", Toast.LENGTH_SHORT).show();
 
-            // Regresa a la pantalla de consulta, donde se ven los cambios
-            Intent regresar = new Intent(this, ConsultaActivity.class);
-            regresar.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(regresar);
-            finish();
+            regresarALaLista();
         } else {
             Toast.makeText(this, "No se encontró el producto", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void eliminarProducto() {
+        // Solo se necesita la clave: aunque la pantalla muestra todos los campos
+        int filas = baseDatos.eliminar(texto(etClave2));
+
+        if (filas > 0) {
+            Toast.makeText(this, "Producto eliminado correctamente", Toast.LENGTH_SHORT).show();
+            regresarALaLista();
+        } else {
+            Toast.makeText(this, "No se encontró el producto", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Regresa a la pantalla de consulta, donde se ven los cambios. */
+    private void regresarALaLista() {
+        Intent regresar = new Intent(this, ConsultaActivity.class);
+        regresar.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(regresar);
+        finish();
     }
 
     private String texto(TextInputEditText campo) {

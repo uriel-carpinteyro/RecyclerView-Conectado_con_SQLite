@@ -108,6 +108,25 @@ public class BaseDatos extends SQLiteOpenHelper {
         return filas;
     }
 
+    // ---------------------- ELIMINAR (D de CRUD) ----------------------
+
+    /**
+     * DELETE FROM productos WHERE clave = ?
+     * Para eliminar solo se necesita la clave, que identifica el registro.
+     * @return cuántos registros se borraron (1 si todo salió bien, 0 si no existe la clave)
+     */
+    public int eliminar(String clave) {
+        SQLiteDatabase db = getWritableDatabase();            // cuidado: vamos a cambiar la BD
+
+        int filas = db.delete(
+                "productos",                                  // tabla donde se borra
+                "clave = ?",                                  // condición para saber cuál borrar
+                new String[]{clave});                         // el ? se reemplaza de forma segura
+
+        db.close();                                           // cierra la conexión
+        return filas;
+    }
+
     // ---------------------- DATOS DE EJEMPLO ----------------------
 
     /** Cuenta cuántos productos hay guardados. */
