@@ -12,10 +12,17 @@ import java.util.List;
 public class BaseDatos extends SQLiteOpenHelper {
 
     public static final String NOMBRE_BD = "inventario.db";
-    public static final int VERSION = 1;
+    // Versión 2: se agregó la tabla categorias (cambio de estructura de la base de datos)
+    public static final int VERSION = 2;
 
     private static final String COLUMNAS =
             "clave, nombre, descripcion, precio, existencias, categoria";
+
+    // Segunda tabla: catálogo de categorías para los productos
+    private static final String SQL_CREAR_CATEGORIAS =
+            "CREATE TABLE IF NOT EXISTS categorias ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "nombre TEXT NOT NULL UNIQUE)";
 
     public BaseDatos(Context context) {
         super(context, NOMBRE_BD, null, VERSION);
@@ -31,12 +38,16 @@ public class BaseDatos extends SQLiteOpenHelper {
                 + "precio REAL NOT NULL, "
                 + "existencias INTEGER NOT NULL, "
                 + "categoria TEXT)");
+        db.execSQL(SQL_CREAR_CATEGORIAS);                    // segunda tabla
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int versionAnterior, int versionNueva) {
-        db.execSQL("DROP TABLE IF EXISTS productos");
-        onCreate(db);
+        // De la versión 1 a la 2 solo se agrega la tabla nueva.
+        // NO se borra la tabla productos, para no perder los datos ya guardados.
+        if (versionAnterior < 2) {
+            db.execSQL(SQL_CREAR_CATEGORIAS);
+        }
     }
 
     // ---------------------- CONSULTAS (R de CRUD) ----------------------
@@ -125,6 +136,79 @@ public class BaseDatos extends SQLiteOpenHelper {
 
         db.close();                                           // cierra la conexión
         return filas;
+    }
+
+    // ---------------------- CATEGORÍAS (segunda tabla) ----------------------
+
+    /** INSERT en categorias. @return el id nuevo, o -1 si ya existe una categoría con ese nombre. */
+    public long agregarCategoria(Categoria categoria) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues valores = new ContentValues();
+        valores.put("nombre", categoria.nombre);
+        long resultado = db.insert("categorias", null, valores);
+        db.close();
+        return resultado;
+    }
+
+    /** SELECT * FROM categorias: regresa todas las categorías guardadas. */
+    public List<Categoria> consultarCategorias() {
+        List<Categoria> lista = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor cursor = db.rawQuery("SELECT id, nombre FROM categorias ORDER BY nombre", null)) {
+            while (cursor.moveToNext()) {
+                lista.add(new Categoria(cursor.getInt(0), cursor.getString(1)));
+            }
+        }
+        return lista;
+    }
+
+    /** Solo los nombres de las categorías: es lo que se muestra en el spinner. */
+    public List<String> consultarNombresCategorias() {
+        List<String> nombres = new ArrayList<>();
+        for (Categoria c : consultarCategorias()) {
+            nombres.add(c.nombre);
+        }
+        return nombres;
+    }
+
+    /** UPDATE categorias SET nombre = ? WHERE id = ? */
+    public int modificarCategoria(Categoria categoria) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues valores = new ContentValues();
+        valores.put("nombre", categoria.nombre);
+        int filas = db.update("categorias", valores, "id = ?",
+                new String[]{String.valueOf(categoria.id)});
+        db.close();
+        return filas;
+    }
+
+    /** DELETE FROM categorias WHERE id = ? */
+    public int eliminarCategoria(Categoria categoria) {
+        SQLiteDatabase db = getWritableDatabase();
+        int filas = db.delete("categorias", "id = ?",
+                new String[]{String.valueOf(categoria.id)});
+        db.close();
+        return filas;
+    }
+
+    /** Si la tabla categorias está vacía, inserta algunas para poder probar. */
+    public void insertarCategoriasEjemploSiEstaVacia() {
+        SQLiteDatabase db = getWritableDatabase();
+        long total = 0;
+        try (Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM categorias", null)) {
+            if (cursor.moveToFirst()) {
+                total = cursor.getLong(0);
+            }
+        }
+        if (total > 0) {
+            return;
+        }
+        String[] ejemplos = {"Pantallas", "Accesorios", "Audio", "Almacenamiento"};
+        for (String nombre : ejemplos) {
+            ContentValues valores = new ContentValues();
+            valores.put("nombre", nombre);
+            db.insert("categorias", null, valores);
+        }
     }
 
     // ---------------------- DATOS DE EJEMPLO ----------------------

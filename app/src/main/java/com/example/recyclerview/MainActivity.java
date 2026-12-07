@@ -50,5 +50,9 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnCrud).setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, CrudActivity.class)));
+
+        // Menú: segundo botón que abre la lista de categorías (segunda tabla)
+        findViewById(R.id.btnCategorias).setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, ListaCategoriaActivity.class)));
     }
 }

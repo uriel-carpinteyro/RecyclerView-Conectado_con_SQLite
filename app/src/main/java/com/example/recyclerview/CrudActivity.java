@@ -4,7 +4,9 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -15,9 +17,12 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.List;
+
 public class CrudActivity extends AppCompatActivity {
 
-    TextInputEditText etClave, etNombre, etDescripcion, etPrecio, etExistencias, etCategoria;
+    TextInputEditText etClave, etNombre, etDescripcion, etPrecio, etExistencias;
+    Spinner spCategoria;
     Button btnNuevo, btnGuardar, btnActualizar, btnEliminar, btnConsultar;
     BaseDatos baseDatos;
 
@@ -28,13 +33,14 @@ public class CrudActivity extends AppCompatActivity {
         setContentView(R.layout.activity_crud);
 
         baseDatos = new BaseDatos(this);
+        baseDatos.insertarCategoriasEjemploSiEstaVacia();   // por si la tabla categorias aún está vacía
 
         etClave = findViewById(R.id.etClave);
         etNombre = findViewById(R.id.etNombre);
         etDescripcion = findViewById(R.id.etDescripcion);
         etPrecio = findViewById(R.id.etPrecio);
         etExistencias = findViewById(R.id.etExistencias);
-        etCategoria = findViewById(R.id.etCategoria);
+        spCategoria = findViewById(R.id.spCategoria);
         btnNuevo = findViewById(R.id.btnNuevo);
         btnGuardar = findViewById(R.id.btnGuardar);
         btnActualizar = findViewById(R.id.btnActualizar);
@@ -83,7 +89,7 @@ public class CrudActivity extends AppCompatActivity {
         valores.put("descripcion", texto(etDescripcion));
         valores.put("precio", Double.parseDouble(texto(etPrecio)));
         valores.put("existencias", Integer.parseInt(texto(etExistencias)));
-        valores.put("categoria", texto(etCategoria));
+        valores.put("categoria", categoriaElegida());
 
         long resultado = db.insert("productos", null, valores); // ejecuta la inserción
         db.close();                                             // cierra la conexión
@@ -94,6 +100,35 @@ public class CrudActivity extends AppCompatActivity {
             mensaje("Producto guardado correctamente");
             limpiarFormulario();
         }
+    }
+
+    /** Cada vez que se abre o se regresa a la pantalla se vuelven a leer las categorías. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        cargarCategorias();
+    }
+
+    /** Lee la tabla categorias y la muestra en el spinner (igual que "preparar datos" del video). */
+    private void cargarCategorias() {
+        String anterior = categoriaElegida();                       // para no perder lo que ya eligió
+        List<String> nombres = baseDatos.consultarNombresCategorias();
+
+        ArrayAdapter<String> adaptador = new ArrayAdapter<>(
+                getApplicationContext(), android.R.layout.simple_spinner_item, nombres);
+        adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spCategoria.setAdapter(adaptador);
+
+        int posicion = nombres.indexOf(anterior);
+        if (posicion >= 0) {
+            spCategoria.setSelection(posicion);
+        }
+    }
+
+    /** Texto de la categoría seleccionada en el spinner ("" si no hay ninguna). */
+    private String categoriaElegida() {
+        Object elegido = spCategoria.getSelectedItem();
+        return elegido == null ? "" : elegido.toString();
     }
 
     private String texto(TextInputEditText campo) {
@@ -138,7 +173,9 @@ public class CrudActivity extends AppCompatActivity {
         etDescripcion.setText("");
         etPrecio.setText("");
         etExistencias.setText("");
-        etCategoria.setText("");
+        if (spCategoria.getCount() > 0) {
+            spCategoria.setSelection(0);
+        }
         etClave.requestFocus();
     }
 

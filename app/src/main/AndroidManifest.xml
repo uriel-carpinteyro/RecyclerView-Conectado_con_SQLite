@@ -36,6 +36,15 @@
             android:name=".ActualizarActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ListaCategoriaActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AgregarCategoriaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

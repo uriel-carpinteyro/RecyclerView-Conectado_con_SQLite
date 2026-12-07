@@ -2,7 +2,9 @@ package com.example.recyclerview;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -13,10 +15,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.List;
+
 /** Formulario para modificar un producto que se eligió en la pantalla de consulta. */
 public class ActualizarActivity extends AppCompatActivity {
 
-    TextInputEditText etClave2, etNombre2, etDescripcion2, etPrecio2, etExistencias2, etCategoria2;
+    TextInputEditText etClave2, etNombre2, etDescripcion2, etPrecio2, etExistencias2;
+    Spinner spCategoria2;
     Button btnActualizar2, btnEliminar2;
     BaseDatos baseDatos;
 
@@ -33,7 +38,7 @@ public class ActualizarActivity extends AppCompatActivity {
         etDescripcion2 = findViewById(R.id.etDescripcion2);
         etPrecio2 = findViewById(R.id.etPrecio2);
         etExistencias2 = findViewById(R.id.etExistencias2);
-        etCategoria2 = findViewById(R.id.etCategoria2);
+        spCategoria2 = findViewById(R.id.spCategoria2);
         btnActualizar2 = findViewById(R.id.btnActualizar2);
         btnEliminar2 = findViewById(R.id.btnEliminar2);
 
@@ -44,7 +49,9 @@ public class ActualizarActivity extends AppCompatActivity {
         etDescripcion2.setText(intent.getStringExtra("descripcion"));
         etPrecio2.setText(intent.getStringExtra("precio"));
         etExistencias2.setText(intent.getStringExtra("existencias"));
-        etCategoria2.setText(intent.getStringExtra("categoria"));
+
+        // La categoría llega como texto: se cargan las categorías al spinner y se selecciona esa
+        cargarCategorias(intent.getStringExtra("categoria"));
 
         // 2) Guardar los cambios al presionar ACTUALIZAR
         btnActualizar2.setOnClickListener(v -> {
@@ -71,7 +78,7 @@ public class ActualizarActivity extends AppCompatActivity {
                 texto(etDescripcion2),
                 Double.parseDouble(texto(etPrecio2)),
                 Integer.parseInt(texto(etExistencias2)),
-                texto(etCategoria2));
+                categoriaElegida());
 
         // Se envía al método UPDATE de la base de datos
         int filas = baseDatos.actualizar(producto);
@@ -103,6 +110,32 @@ public class ActualizarActivity extends AppCompatActivity {
         regresar.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(regresar);
         finish();
+    }
+
+    /** Llena el spinner con la tabla categorias y deja seleccionada la categoría actual del producto. */
+    private void cargarCategorias(String categoriaActual) {
+        List<String> nombres = baseDatos.consultarNombresCategorias();
+
+        // Si el producto tiene una categoría vieja que no está en la tabla, se agrega para no perderla
+        if (categoriaActual != null && !categoriaActual.isEmpty() && !nombres.contains(categoriaActual)) {
+            nombres.add(0, categoriaActual);
+        }
+
+        ArrayAdapter<String> adaptador = new ArrayAdapter<>(
+                getApplicationContext(), android.R.layout.simple_spinner_item, nombres);
+        adaptador.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spCategoria2.setAdapter(adaptador);
+
+        int posicion = nombres.indexOf(categoriaActual);
+        if (posicion >= 0) {
+            spCategoria2.setSelection(posicion);
+        }
+    }
+
+    /** Texto de la categoría seleccionada en el spinner ("" si no hay ninguna). */
+    private String categoriaElegida() {
+        Object elegido = spCategoria2.getSelectedItem();
+        return elegido == null ? "" : elegido.toString();
     }
 
     private String texto(TextInputEditText campo) {
